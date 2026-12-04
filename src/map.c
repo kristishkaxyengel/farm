@@ -1,4 +1,5 @@
 //реализаци приключения
+#define _CRT_SECURE_NO_WARNINGS
 #include "map.h"
 #include "entity.h"
 #include <time.h>
@@ -65,7 +66,6 @@ int heroMove(Map* map, Player* player, Entity* entities, int count, char cmd) {
     map->grid[player->y][player->x] = MAP_FLOOR;
     player->x = nx; player->y = ny;
     map->grid[player->y][player->x] = MAP_HERO;
-    char last_event[128] = "Вы вошли в лес...";
 
     if (target == MAP_PORTAL) return 2;
     return 1;
@@ -83,6 +83,7 @@ void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_
         player->y = 1 + rand() % (map->height - 2);
     } while (map->grid[player->y][player->x] != MAP_FLOOR);
     map->grid[player->y][player->x] = MAP_HERO;
+    char last_event[128] = "Вы вошли в лес...";
 
     while (running) {
         clearScreen();
@@ -200,6 +201,11 @@ void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_
             printf("[+] Этаж %d! Награда: %d золота.\n", map->floors_passed + 1, reward);
         }
         Sleep(SLEEP_BAD_MOVE);
+        // вариант 3: монстры двигаются в конце Update-фазы
+        char monster_msg[128] = "";
+        moveMonsters(entities, ent_count, player, map->grid,
+            map->width, map->height, monster_msg);
+        if (monster_msg[0] != '\0') strcpy(last_event, monster_msg);
     }
     FILE * f = NULL;
     if (fopen_s(&f, "diary.txt", "a") == 0 && f) {

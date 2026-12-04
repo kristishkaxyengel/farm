@@ -105,3 +105,30 @@ int interactWithEntity(Player* player, Entity* entities, int count,
     }
     return 0;
 }
+
+void moveMonsters(Entity* entities, int count, Player* player, char** grid, int map_w, int map_h, char* out_message) {
+    for (int i = 0; i < count; i++) {
+        if (entities[i].is_alive && entities[i].type == ENT_MONSTER) {
+            int dir = rand() % 4;
+            int nx = entities[i].x, ny = entities[i].y;
+            if (dir == 0) ny--; else if (dir == 1) ny++;
+            else if (dir == 2) nx--; else nx++;
+
+            if (nx == player->x && ny == player->y) {
+                int dmg = entities[i].attack - (player->defense / 2);
+                if (dmg < 1) dmg = 1;
+                player->hp -= dmg;
+                sprintf(out_message, "Монстр напал на вас! Вы потеряли %d HP.", dmg);
+                continue;
+            }
+
+            if (nx > 0 && nx < map_w - 1 && ny > 0 && ny < map_h - 1) {
+                int occupied = 0;
+                for (int j = 0; j < count; j++) {
+                    if (entities[j].is_alive && entities[j].x == nx && entities[j].y == ny) occupied = 1;
+                }
+                if (!occupied) { entities[i].x = nx; entities[i].y = ny; }
+            }
+        }
+    }
+}

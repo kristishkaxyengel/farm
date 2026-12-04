@@ -27,6 +27,6 @@ typedef struct { //структура карты
 Map* createMap(int height, int width); //создание карты(выделение памяти)
 void freeMap(Map* map); //удалить(очиститть)
 char readDirection(void); //прочитать нажатую клавишу
-void adventureRun(Player* player, Map** map_ptr); //запуск игры
+void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_NAME_LEN]); //запуск игры
 
 #endif

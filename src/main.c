@@ -161,7 +161,7 @@ int main()
 
 			printf("Генерация леса...\n");
 			Map* map = createMap(15, 15);
-			adventureRun(player, &map);
+			adventureRun(player, &map, item_names);
 			break;
 
 		default:

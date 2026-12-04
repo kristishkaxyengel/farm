@@ -46,3 +46,62 @@ void drawEntities(char** grid, Entity* entities, int count) {
         }
     }
 }
+
+int interactWithEntity(Player* player, Entity* entities, int count,
+    int target_x, int target_y,
+    char item_names[MAX_ITEMS][MAX_NAME_LEN],
+    char* out_message) {
+    for (int i = 0; i < count; i++) {
+        if (entities[i].is_alive && entities[i].x == target_x && entities[i].y == target_y) {
+
+            if (entities[i].type == ENT_TREE || entities[i].type == ENT_ROCK) {
+                entities[i].hp -= player->attack;
+                printf("Вы ударили %s на %d урона. Осталось: %d\n",
+                    item_names[entities[i].drop_item_id], player->attack,
+                    entities[i].hp > 0 ? entities[i].hp : 0);
+                if (entities[i].hp <= 0) {
+                    entities[i].is_alive = 0;
+                    printf("Вы разрушили объект и получили: %s!\n",
+                        item_names[entities[i].drop_item_id]);
+                    int placed = 0;
+                    for (int j = 0; j < MAX_ITEMS; j++) {
+                        if (player->backpack.slots[j] == 0) {
+                            player->backpack.slots[j] = entities[i].drop_item_id;
+                            updateWeight(player);
+                            placed = 1;
+                            break;
+                        }
+                    }
+                    if (!placed) printf("Рюкзак полон!\n");
+                    player->exp += 5;
+                }
+            }
+            else if (entities[i].type == ENT_HEAL) {
+                entities[i].is_alive = 0;
+                player->hp += 20; if (player->hp > player->max_hp) player->hp = player->max_hp;
+                player->stamina += 10; if (player->stamina > player->max_stamina) player->stamina = player->max_stamina;
+                printf("Вы съели ягоды. +20 HP, +10 стамины.\n");
+            }
+            else if (entities[i].type == ENT_MONSTER) {
+                int dmg_to_mon = player->attack;
+                if (dmg_to_mon < 1) dmg_to_mon = 1;
+                entities[i].hp -= dmg_to_mon;
+                if (entities[i].hp <= 0) {
+                    entities[i].is_alive = 0;
+                    player->gold += 10;
+                    player->exp += 15;
+                    printf("Вы победили монстра! +10 золота.\n");
+                }
+                else {
+                    int dmg_to_player = entities[i].attack - (player->defense / 2);
+                    if (dmg_to_player < 1) dmg_to_player = 1;
+                    player->hp -= dmg_to_player;
+                    printf("Вы нанесли %d урона. Монстр ответил на %d!\n",
+                        dmg_to_mon, dmg_to_player);
+                }
+            }
+            return 1;
+        }
+    }
+    return 0;
+}

@@ -41,7 +41,7 @@ char readDirection(void) {
 }
 
 //проверка шага
-int heroMove(Map* map, Player* player, char cmd) {
+int heroMove(Map* map, Player* player, Entity* entities, int count, char cmd) {
     int dx = 0, dy = 0;
     switch (cmd) {
     case 'W': dy = -1; break;
@@ -53,6 +53,11 @@ int heroMove(Map* map, Player* player, char cmd) {
     int nx = player->x + dx, ny = player->y + dy; //новые координаты
     //сигнал для портала если вышли за границы
     if (nx < 0 || nx >= map->width || ny < 0 || ny >= map->height) return -1;
+    for (int i = 0; i < count; i++) {
+        if (entities[i].is_alive && entities[i].x == nx && entities[i].y == ny) {
+            return 3;
+        }
+    }
 
     char target = map->grid[ny][nx];
     if (target != MAP_FLOOR && target != MAP_PORTAL) return 0;
@@ -65,7 +70,7 @@ int heroMove(Map* map, Player* player, char cmd) {
     return 1;
 }
 
-void adventureRun(Player* player, Map** map_ptr) {
+void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_NAME_LEN]) {
     Map* map = *map_ptr;
     int wanderCount = 0;
     int running = 1;
@@ -110,7 +115,33 @@ void adventureRun(Player* player, Map** map_ptr) {
         char cmd = readDirection();
         if (cmd == 'Q') { running = 0; continue; }
 
-        int res = heroMove(map, player, cmd);
+        int res = heroMove(map, player, entities, ent_count, cmd);
+
+        if (res == 3) {
+            int dx = 0, dy = 0;
+            if (cmd == 'W') dy = -1; if (cmd == 'S') dy = 1;
+            if (cmd == 'A') dx = -1; if (cmd == 'D') dx = 1;
+            interactWithEntity(player, entities, ent_count,
+                player->x + dx, player->y + dy, item_names, NULL);
+            player->stamina -= 2;
+            if (player->hp <= 0) {
+                printf("\n[!] Вы погибли в бою! Эвакуация... Половина золота потеряна.\n");
+                player->gold /= 2;
+                player->hp = 10;
+                player->stamina = 10;
+                running = 0;
+                Sleep(2000);
+                continue;
+            }
+            if (player->stamina <= 0) {
+                printf("\n[!] Вы потеряли сознание! Эвакуация...\n");
+                player->gold /= 2;
+                player->stamina = 10;
+                running = 0;
+                Sleep(2000);
+                continue;
+            }
+        }
 
         if (res == 1 || res == -1 || res == 2) {
             int stamina_cost = (player->backpack.state == LOAD_STATE_OVERWEIGHT) ? 3 : 1;
@@ -144,6 +175,7 @@ void adventureRun(Player* player, Map** map_ptr) {
             printf("\n[*] Вы вошли в портал! Генерируем новый лес...\n");
             Sleep(1000);
 
+            int old_floors = map->floors_passed;
             int reward = 10 * (map->floors_passed + 1);
             player->gold += reward;
             player->stamina -= 5;
@@ -152,7 +184,7 @@ void adventureRun(Player* player, Map** map_ptr) {
             freeMap(map);
             map = createMap(MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1),
                 MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1));
-            map->floors_passed = (*map_ptr)->floors_passed + 1;
+            map->floors_passed = old_floors + 1;
 
             ent_count = (map->width * map->height) / 10;
             entities = generateEntities(ent_count, map->width, map->height, map->floors_passed);

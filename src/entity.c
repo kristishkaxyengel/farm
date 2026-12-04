@@ -56,12 +56,12 @@ int interactWithEntity(Player* player, Entity* entities, int count,
 
             if (entities[i].type == ENT_TREE || entities[i].type == ENT_ROCK) {
                 entities[i].hp -= player->attack;
-                printf("Вы ударили %s на %d урона. Осталось: %d\n",
+                sprintf(out_message, "Вы ударили %s на %d урона. Осталось: %d",
                     item_names[entities[i].drop_item_id], player->attack,
                     entities[i].hp > 0 ? entities[i].hp : 0);
                 if (entities[i].hp <= 0) {
                     entities[i].is_alive = 0;
-                    printf("Вы разрушили объект и получили: %s!\n",
+                    sprintf(out_message, "Вы разрушили объект и получили: %s!",
                         item_names[entities[i].drop_item_id]);
                     int placed = 0;
                     for (int j = 0; j < MAX_ITEMS; j++) {
@@ -80,7 +80,7 @@ int interactWithEntity(Player* player, Entity* entities, int count,
                 entities[i].is_alive = 0;
                 player->hp += 20; if (player->hp > player->max_hp) player->hp = player->max_hp;
                 player->stamina += 10; if (player->stamina > player->max_stamina) player->stamina = player->max_stamina;
-                printf("Вы съели ягоды. +20 HP, +10 стамины.\n");
+                strcpy(out_message, "Вы съели ягоды. +20 HP, +10 стамины.");
             }
             else if (entities[i].type == ENT_MONSTER) {
                 int dmg_to_mon = player->attack;
@@ -90,13 +90,13 @@ int interactWithEntity(Player* player, Entity* entities, int count,
                     entities[i].is_alive = 0;
                     player->gold += 10;
                     player->exp += 15;
-                    printf("Вы победили монстра! +10 золота.\n");
+                    sprintf(out_message, "Вы победили монстра! +10 золота.");
                 }
                 else {
                     int dmg_to_player = entities[i].attack - (player->defense / 2);
                     if (dmg_to_player < 1) dmg_to_player = 1;
                     player->hp -= dmg_to_player;
-                    printf("Вы нанесли %d урона. Монстр ответил на %d!\n",
+                    sprintf(out_message, "Вы нанесли %d урона. Монстр ответил на %d!",
                         dmg_to_mon, dmg_to_player);
                 }
             }

@@ -65,6 +65,7 @@ int heroMove(Map* map, Player* player, Entity* entities, int count, char cmd) {
     map->grid[player->y][player->x] = MAP_FLOOR;
     player->x = nx; player->y = ny;
     map->grid[player->y][player->x] = MAP_HERO;
+    char last_event[128] = "Вы вошли в лес...";
 
     if (target == MAP_PORTAL) return 2;
     return 1;
@@ -111,6 +112,7 @@ void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_
             putchar('\n');
         }
 
+        printf("\nПоследнее событие: %s\n", last_event);
         printf("\nКуда идём (W/A/S/D, Q - выйти)? > ");
         char cmd = readDirection();
         if (cmd == 'Q') { running = 0; continue; }
@@ -122,7 +124,7 @@ void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_
             if (cmd == 'W') dy = -1; if (cmd == 'S') dy = 1;
             if (cmd == 'A') dx = -1; if (cmd == 'D') dx = 1;
             interactWithEntity(player, entities, ent_count,
-                player->x + dx, player->y + dy, item_names, NULL);
+                player->x + dx, player->y + dy, item_names, last_event);
             player->stamina -= 2;
             if (player->hp <= 0) {
                 printf("\n[!] Вы погибли в бою! Эвакуация... Половина золота потеряна.\n");
@@ -198,6 +200,12 @@ void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_
             printf("[+] Этаж %d! Награда: %d золота.\n", map->floors_passed + 1, reward);
         }
         Sleep(SLEEP_BAD_MOVE);
+    }
+    FILE * f = NULL;
+    if (fopen_s(&f, "diary.txt", "a") == 0 && f) {
+        fprintf(f, "Поход окончен. Этаж: %d. Золото: %d.\n",
+            map->floors_passed + 1, player->gold);
+        fclose(f);
     }
 
     freeEntities(entities);

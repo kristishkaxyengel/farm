@@ -37,6 +37,7 @@ Player* createPlayer(void) {
     p->stamina = 50; p->max_stamina = 50;
     p->gold = 0;
     p->x = 0; p->y = 0;
+    p->attack = 5; p->defense = 2; p->exp = 0;
 
     //стартовый набор инвентаря
     int start_inv[MAX_ITEMS] = { 0, 2, 8, 5, 1, 8, 3, 5, 4, 2 };

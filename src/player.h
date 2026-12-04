@@ -29,6 +29,9 @@ typedef struct {
     int gold;
     int x, y;
     Backpack backpack; //вложенная структура рюкзака
+    int attack;
+    int defense;
+    int exp;
 } Player;
 
 //прототипы функций

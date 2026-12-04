@@ -11,6 +11,8 @@
 #define MAP_ROCK  'R'
 #define MAP_HERO  '@'
 #define MAP_PORTAL 'P'
+#define MAP_HEAL    '+'
+#define MAP_MONSTER 'M'
 
 #define WANDER_TO_PORTAL 3
 #define SLEEP_BAD_MOVE 800 //задержка экрана

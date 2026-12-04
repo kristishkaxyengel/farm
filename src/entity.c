@@ -38,3 +38,11 @@ void freeEntities(Entity* entities) {
         free(entities);
     }
 }
+
+void drawEntities(char** grid, Entity* entities, int count) {
+    for (int i = 0; i < count; i++) {
+        if (entities[i].is_alive && grid[entities[i].y][entities[i].x] != '@') {
+            grid[entities[i].y][entities[i].x] = entities[i].symbol;
+        }
+    }
+}

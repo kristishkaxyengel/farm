@@ -1,5 +1,6 @@
 //реализаци приключения
 #include "map.h"
+#include "entity.h"
 #include <time.h>
 
 //создание карты
@@ -13,8 +14,7 @@ Map* createMap(int height, int width) {
     for (int i = 0; i < height; i++) {
         m->grid[i] = (char*)malloc(width * sizeof(char)); //память под одну строку
         for (int x = 0; x < width; x++) {
-            int roll = rand() % 100;
-            m->grid[i][x] = (roll < 20) ? ((rand() % 2) ? MAP_TREE : MAP_ROCK) : MAP_FLOOR;
+            m->grid[i][x] = MAP_FLOOR;
         }
     }
     return m;
@@ -69,6 +69,8 @@ void adventureRun(Player* player, Map** map_ptr) {
     Map* map = *map_ptr;
     int wanderCount = 0;
     int running = 1;
+    int ent_count = (map->width * map->height) / 10;
+    Entity* entities = generateEntities(ent_count, map->width, map->height, map->floors_passed);
 
     do {
         player->x = 1 + rand() % (map->width - 2);
@@ -79,7 +81,15 @@ void adventureRun(Player* player, Map** map_ptr) {
     while (running) {
         clearScreen();
         printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d | Этаж: %d\n\n",
-            player->hp, player->max_hp, player->stamina, player->max_stamina, player->gold, map->floors_passed + 1);
+            player->hp, player->max_hp, player->stamina, player->max_stamina,
+            player->gold, map->floors_passed + 1);
+
+        // перерисовываем сетку: очищаем и накладываем объекты
+        for (int y = 0; y < map->height; y++)
+            for (int x = 0; x < map->width; x++)
+                map->grid[y][x] = MAP_FLOOR;
+        drawEntities(map->grid, entities, ent_count);
+        map->grid[player->y][player->x] = MAP_HERO;
 
         for (int y = 0; y < map->height; y++) {
             for (int x = 0; x < map->width; x++) {
@@ -87,6 +97,8 @@ void adventureRun(Player* player, Map** map_ptr) {
                 if (c == MAP_HERO) setColor(14);
                 else if (c == MAP_TREE) setColor(2);
                 else if (c == MAP_ROCK) setColor(7);
+                else if (c == MAP_MONSTER) setColor(12);
+                else if (c == MAP_HEAL) setColor(13);
                 else if (c == MAP_PORTAL) setColor(13);
                 else setColor(15);
                 putchar(c);
@@ -96,7 +108,6 @@ void adventureRun(Player* player, Map** map_ptr) {
 
         printf("\nКуда идём (W/A/S/D, Q - выйти)? > ");
         char cmd = readDirection();
-
         if (cmd == 'Q') { running = 0; continue; }
 
         int res = heroMove(map, player, cmd);
@@ -104,7 +115,6 @@ void adventureRun(Player* player, Map** map_ptr) {
         if (res == 1 || res == -1 || res == 2) {
             int stamina_cost = (player->backpack.state == LOAD_STATE_OVERWEIGHT) ? 3 : 1;
             player->stamina -= stamina_cost;
-
             if (player->stamina <= 0) {
                 printf("\n[!] Вы потеряли сознание! Эвакуация... Половина золота потеряна.\n");
                 player->gold /= 2;
@@ -138,16 +148,19 @@ void adventureRun(Player* player, Map** map_ptr) {
             player->gold += reward;
             player->stamina -= 5;
 
+            freeEntities(entities);
             freeMap(map);
             map = createMap(MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1),
                 MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1));
             map->floors_passed = (*map_ptr)->floors_passed + 1;
 
+            ent_count = (map->width * map->height) / 10;
+            entities = generateEntities(ent_count, map->width, map->height, map->floors_passed);
+
             do {
                 player->x = 1 + rand() % (map->width - 2);
                 player->y = 1 + rand() % (map->height - 2);
             } while (map->grid[player->y][player->x] != MAP_FLOOR);
-            map->grid[player->y][player->x] = MAP_HERO;
             wanderCount = 0;
 
             printf("[+] Этаж %d! Награда: %d золота.\n", map->floors_passed + 1, reward);
@@ -155,6 +168,7 @@ void adventureRun(Player* player, Map** map_ptr) {
         Sleep(SLEEP_BAD_MOVE);
     }
 
+    freeEntities(entities);
     freeMap(map);
     *map_ptr = NULL;
 }

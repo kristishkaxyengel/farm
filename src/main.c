@@ -9,9 +9,6 @@
 #include "player.h" //структура Player и функции инвентаря/дневника/доски
 #include "map.h"    //структура Map, приключение
 
-// объявляем глобальные пременные (время пока живёт здесь)
-int current_day = 1;
-int current_hour = 8;
 
 //========================================================
 //печать меню (вынесено из main)
@@ -43,6 +40,7 @@ int main()
 	loadItemsFromFile(item_names, "items.txt");   // грузим каталог предметов
 
 	Player* player = NULL;   // персонаж создаётся через меню, изначально пусто
+	int current_day = 1, current_hour = 8;
 	int running = 1;
 
 	while (running)

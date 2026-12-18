@@ -85,6 +85,8 @@ void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_
     map->grid[player->y][player->x] = MAP_HERO;
     char last_event[128] = "Вы вошли в лес...";
 
+    time_t floor_start = time(NULL); //засекаем время на этаж
+
     while (running) {
         clearScreen();
         printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d | Этаж: %d\n\n",
@@ -146,9 +148,10 @@ void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_
             }
         }
 
-        if (res == 1 || res == -1 || res == 2) {
+        else if (res == 1 || res == -1 || res == 2) {
             int stamina_cost = (player->backpack.state == LOAD_STATE_OVERWEIGHT) ? 3 : 1;
             player->stamina -= stamina_cost;
+            player->stats.total_steps++; //// +1 шаг
             if (player->stamina <= 0) {
                 printf("\n[!] Вы потеряли сознание! Эвакуация... Половина золота потеряна.\n");
                 player->gold /= 2;
@@ -175,6 +178,12 @@ void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_
             printf("[~] Вас занесло на другой край!\n");
         }
         else if (res == 2) {
+            ////ЛАБА 7 фиксация времени прохождения этажа и рекорда
+            time_t floor_end = time(NULL);
+            double elapsed = difftime(floor_end, floor_start);
+            if (elapsed < player->stats.fastest_floor_sec)
+                player->stats.fastest_floor_sec = elapsed;
+            floor_start = time(NULL); //сброс таймера для нового этажа
             printf("\n[*] Вы вошли в портал! Генерируем новый лес...\n");
             Sleep(1000);
 
@@ -189,6 +198,9 @@ void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_
                 MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1));
             map->floors_passed = old_floors + 1;
 
+            ////////ЛАБА 7 рекорд этажа
+            if (map->floors_passed + 1 > player->stats.max_floor)
+                player->stats.max_floor = map->floors_passed + 1;
             ent_count = (map->width * map->height) / 10;
             entities = generateEntities(ent_count, map->width, map->height, map->floors_passed);
 
@@ -207,6 +219,12 @@ void adventureRun(Player* player, Map** map_ptr, char item_names[MAX_ITEMS][MAX_
             map->width, map->height, monster_msg);
         if (monster_msg[0] != '\0') strcpy(last_event, monster_msg);
     }
+
+    ////ЛАБА 7 прибавляем время сессии к общей статистике
+    time_t floor_end = time(NULL);
+    player->stats.total_time_sec += difftime(floor_end, floor_start);
+
+
     FILE * f = NULL;
     if (fopen_s(&f, "diary.txt", "a") == 0 && f) {
         fprintf(f, "Поход окончен. Этаж: %d. Золото: %d.\n",

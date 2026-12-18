@@ -59,6 +59,8 @@ int interactWithEntity(Player* player, Entity* entities, int count,
                 sprintf(out_message, "Вы ударили %s на %d урона. Осталось: %d",
                     item_names[entities[i].drop_item_id], player->attack,
                     entities[i].hp > 0 ? entities[i].hp : 0);
+                ///ЛАБА 7 обновляем максимальный нанесенный урон
+                if (player->attack > player->stats.max_dmg_dealt) player->stats.max_dmg_dealt = player->attack;
                 if (entities[i].hp <= 0) {
                     entities[i].is_alive = 0;
                     sprintf(out_message, "Вы разрушили объект и получили: %s!",
@@ -74,6 +76,7 @@ int interactWithEntity(Player* player, Entity* entities, int count,
                     }
                     if (!placed) printf("Рюкзак полон!\n");
                     player->exp += 5;
+                    player->stats.resources_gathered++; //// +1 ресурс
                 }
             }
             else if (entities[i].type == ENT_HEAL) {
@@ -81,11 +84,13 @@ int interactWithEntity(Player* player, Entity* entities, int count,
                 player->hp += 20; if (player->hp > player->max_hp) player->hp = player->max_hp;
                 player->stamina += 10; if (player->stamina > player->max_stamina) player->stamina = player->max_stamina;
                 strcpy(out_message, "Вы съели ягоды. +20 HP, +10 стамины.");
+                player->stats.heals_collected++; ///+1 аптечка
             }
             else if (entities[i].type == ENT_MONSTER) {
                 int dmg_to_mon = player->attack;
                 if (dmg_to_mon < 1) dmg_to_mon = 1;
                 entities[i].hp -= dmg_to_mon;
+                if (dmg_to_mon > player->stats.max_dmg_dealt) player->stats.max_dmg_dealt = dmg_to_mon; ///ЛАБА 7
                 if (entities[i].hp <= 0) {
                     entities[i].is_alive = 0;
                     player->gold += 10;
@@ -96,6 +101,7 @@ int interactWithEntity(Player* player, Entity* entities, int count,
                     int dmg_to_player = entities[i].attack - (player->defense / 2);
                     if (dmg_to_player < 1) dmg_to_player = 1;
                     player->hp -= dmg_to_player;
+                    if (dmg_to_player > player->stats.max_dmg_taken) player->stats.max_dmg_taken = dmg_to_player; //ЛАБА 7
                     sprintf(out_message, "Вы нанесли %d урона. Монстр ответил на %d!",
                         dmg_to_mon, dmg_to_player);
                 }
@@ -118,6 +124,7 @@ void moveMonsters(Entity* entities, int count, Player* player, char** grid, int 
                 int dmg = entities[i].attack - (player->defense / 2);
                 if (dmg < 1) dmg = 1;
                 player->hp -= dmg;
+                if (dmg > player->stats.max_dmg_taken) player->stats.max_dmg_taken = dmg; //ЛАБА 7
                 sprintf(out_message, "Монстр напал на вас! Вы потеряли %d HP.", dmg);
                 continue;
             }

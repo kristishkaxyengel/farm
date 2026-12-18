@@ -19,6 +19,19 @@ typedef struct {
     LoadState state; //текущий статус
 } Backpack;
 
+//ЛАБА 7 структура статистики
+typedef struct {
+    int total_steps;    //всего шагов
+    int resources_gathered;   //добыто ресурсов
+    int heals_collected;   //собрано аптечек
+    int monsters_killed;    //убито монстров
+    int max_floor;     //рекорд этажа
+    int max_dmg_dealt;     //макс. нанесенный урон
+    int max_dmg_taken;    //макс. полученный урон
+    double fastest_floor_sec; //рекорд скорости этажа
+    double total_time_sec;  //всего времени в игре
+} Stats;
+
 //структура игрока
 typedef struct {
     char name[MAX_NAME_LEN];
@@ -32,6 +45,7 @@ typedef struct {
     int attack;
     int defense;
     int exp;
+    Stats stats;
 } Player;
 
 //прототипы функций

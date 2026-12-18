@@ -46,6 +46,10 @@ Player* createPlayer(void) {
     p->backpack.max_weight = 30; //стартовый лимит веса
     updateWeight(p); //считаем вес старта
 
+    ////ЛАБА 7 обнуляем статистику при создании
+    memset(&p->stats, 0, sizeof(Stats));
+    p->stats.fastest_floor_sec = 999999.0; ////ствавим огромный рекорд, чтобы любой первый этаж стал рекордом
+
     printf("[+] Персонаж %s создан! (Адрес в памяти: %p)\n", p->name, (void*)p);
     return p;
 }
@@ -57,6 +61,24 @@ void freePlayer(Player* player) {
         free(player); //освободили память
     }
 }
+
+////ЛАБА 7 красивый вывод статистики
+void showStats(Player* player) {
+    printf("\n========== СТАТИСТИКА ==========\n");
+    printf("Шагов сделано: %d\n", player->stats.total_steps);
+    printf("Ресурсов добыто: %d\n", player->stats.resources_gathered);
+    printf("Аптечек собрано: %d\n", player->stats.heals_collected);
+    printf("Монстров побеждено: %d\n", player->stats.monsters_killed);
+    printf("Макс. этаж: %d\n", player->stats.max_floor);
+    printf("Макс. нанесенный урон: %d\n", player->stats.max_dmg_dealt);
+    printf("Макс. полученный урон: %d\n", player->stats.max_dmg_taken);
+    printf("Рекорд этажа: %.0f сек.\n", player->stats.fastest_floor_sec);
+    printf("Всего в игре: %.0f сек.\n", player->stats.total_time_sec);
+    printf("================================\n");
+}
+
+
+
 
 //показать инвентарь
 void checkInventory(Player* player, char item_names[MAX_ITEMS][MAX_NAME_LEN]) {

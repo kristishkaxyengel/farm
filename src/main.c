@@ -26,11 +26,16 @@ void printMenu()
 	printf("[9] Записать состояние в дневник\n");
 	printf("[10] Доска объявлений (квесты)\n");
 	printf("[11] Отправиться в приключение\n");
+	printf("[S] Сохранить персонажа\n");
+	printf("[L] Загрузить персонажа\n");
+	printf("[P] Показать статистику\n");
 	printf("[0] Выход\n");
 	printf("Ваш выбор: ");
 }
-
-int main()
+/////ГЛАВНАЯ ФУНКЦИЯ
+//// argc — количество аргументов командной строки
+/////argv — массив строк с этими аргументами (argv[0] — имя .exe)
+int main(int argc, char* argv[]) 
 {
 	SetConsoleOutputCP(65001);
 	SetConsoleCP(65001);
@@ -43,12 +48,59 @@ int main()
 	int current_day = 1, current_hour = 8;
 	int running = 1;
 
+	/////ЛАБА 7 быстрая загрузка, если передан аргумент (например: farm.exe save.txt)
+	//если при запуске передан аргумент (например: farm.exe save.txt),
+	//то argc будет > 1, а argv[1] — это имя файла.
+	if (argc > 1) {
+		//пытаемся загрузить персонажа из переданного файла
+		if (loadGameText(&player, &current_day, &current_hour, argv[1])) {
+			printf("[+] Профиль загружен из %s\n", argv[1]);
+		}
+		else {
+			printf("[!] Не удалось загрузить %s\n", argv[1]);
+		}
+	}
+
+
 	while (running)
 	{
 		printMenu();
-		int choice = readInt();
+		char choice_str[10];
+		scanf_s("%9s", choice_str, 10);
+		while (getchar() != '\n');
+
+	    /////ЛАБА 7 буквенные пункты меню
+		if (choice_str[0] == 'S' || choice_str[0] == 's') { 
+			if (!player) { printf("Сначала создайте персонажа!\n"); continue; }
+			saveGameText(player, current_day, current_hour, "save.txt");
+			saveGameBinary(player, current_day, current_hour, "save.bin");
+			
+			////ВАРИАНТ 9 сравнение размеров файлов
+			FILE* ft = NULL; fopen_s(&ft, "save.txt", "rb");
+			fseek(ft, 0, SEEK_END); long st = ftell(ft); fclose(ft);
+			FILE* fb = NULL; fopen_s(&fb, "save.bin", "rb");
+			fseek(fb, 0, SEEK_END); long sb = ftell(fb); fclose(fb);
+			printf("[+] Сохранено! Текст: %ld байт, Бинарный: %ld байт.\n", st, sb);
+			continue;
+		}
+		if (choice_str[0] == 'L' || choice_str[0] == 'l') {
+			if (player) freePlayer(player);
+			if (loadGameText(&player, &current_day, &current_hour, "save.txt"))
+				printf("[+] Загружено из save.txt\n");
+			else
+				printf("[!] Ошибка загрузки\n");
+			continue;
+		}
+		if (choice_str[0] == 'P' || choice_str[0] == 'p') {
+			if (!player) { printf("Сначала создайте персонажа!\n"); continue; }
+			showStats(player); //красиво выводим показатели
+			continue;
+		}
+
+		int choice = atoi(choice_str);
 
 		switch (choice)
+
 		{
 		case 0:
 			running = 0;
@@ -168,6 +220,10 @@ int main()
 		}
 	}
 
-	if (player) freePlayer(player);   // очистка при выходе
+	///ЛАБА 7 статистика перед очисткой
+	if (player) {
+		showStats(player); //итоговая статистика
+		freePlayer(player); 
+	}
 	return 0;
 }
